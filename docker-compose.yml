@@ -1,0 +1,37 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: assina-hub-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: assinahub
+    volumes:
+      - mongo_data:/data/db
+      - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: assina-hub-api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      NODE_ENV: development
+      MONGODB_URI: mongodb://mongo:27017/assinahub
+      JWT_SECRET: dev-secret-local
+      JWT_EXPIRES_IN: 30d
+      SEED_DEMO_USER: "true"
+
+volumes:
+  mongo_data:
