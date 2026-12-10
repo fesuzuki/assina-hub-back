@@ -1,0 +1,416 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-04T22:45:00.000Z",
+  "__export_source": "insomnia.desktop.app:v10.0.0",
+  "resources": [
+    {
+      "_id": "wrk_assinahub",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "AssinaHub API",
+      "description": "Collection nativa do Insomnia para testar a API AssinaHub (Docker local ou Render). Rode 'Auth > Login (Conta Demo)' primeiro; as demais rotas pegam o Bearer token automaticamente.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_assinahub_base",
+      "_type": "environment",
+      "parentId": "wrk_assinahub",
+      "name": "Base Environment",
+      "data": {
+        "baseUrl": "http://localhost:3001",
+        "subscriptionId": "00000000-0000-4000-8000-000000000002"
+      },
+      "isPrivate": false
+    },
+    {
+      "_id": "env_assinahub_local",
+      "_type": "environment",
+      "parentId": "env_assinahub_base",
+      "name": "Local (Docker)",
+      "color": "#22c55e",
+      "data": {
+        "baseUrl": "http://localhost:3001"
+      },
+      "isPrivate": false
+    },
+    {
+      "_id": "env_assinahub_render",
+      "_type": "environment",
+      "parentId": "env_assinahub_base",
+      "name": "Render (Produção)",
+      "color": "#6366f1",
+      "data": {
+        "baseUrl": "https://assina-hub-back.onrender.com"
+      },
+      "isPrivate": false
+    },
+    {
+      "_id": "fld_health",
+      "_type": "request_group",
+      "parentId": "wrk_assinahub",
+      "name": "Health"
+    },
+    {
+      "_id": "fld_auth",
+      "_type": "request_group",
+      "parentId": "wrk_assinahub",
+      "name": "Auth"
+    },
+    {
+      "_id": "fld_users",
+      "_type": "request_group",
+      "parentId": "wrk_assinahub",
+      "name": "Users"
+    },
+    {
+      "_id": "fld_dashboard",
+      "_type": "request_group",
+      "parentId": "wrk_assinahub",
+      "name": "Dashboard"
+    },
+    {
+      "_id": "fld_subscriptions",
+      "_type": "request_group",
+      "parentId": "wrk_assinahub",
+      "name": "Subscriptions"
+    },
+    {
+      "_id": "fld_activities",
+      "_type": "request_group",
+      "parentId": "wrk_assinahub",
+      "name": "Activities"
+    },
+    {
+      "_id": "req_health_root",
+      "_type": "request",
+      "parentId": "fld_health",
+      "name": "Root Status",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {}
+    },
+    {
+      "_id": "req_health_check",
+      "_type": "request",
+      "parentId": "fld_health",
+      "name": "Healthcheck (API + MongoDB)",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/health",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {}
+    },
+    {
+      "_id": "req_auth_login",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Login (Conta Demo)",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/auth/login",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"demo@assinahub.com\",\n  \"password\": \"demo123\"\n}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_auth_register",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Register",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/auth/register",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Novo Usuário\",\n  \"email\": \"novo@assinahub.com\",\n  \"password\": \"senha123\"\n}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_auth_me",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Me (Usuário Autenticado)",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/auth/me",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_auth_logout",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Logout",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/auth/logout",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_users_get",
+      "_type": "request",
+      "parentId": "fld_users",
+      "name": "Get Profile",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/users/me",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_users_update",
+      "_type": "request",
+      "parentId": "fld_users",
+      "name": "Update Profile",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/users/me",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Conta demo\",\n  \"profilePhoto\": null,\n  \"monthlySavings\": 60.0\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_dash_home",
+      "_type": "request",
+      "parentId": "fld_dashboard",
+      "name": "Home Snapshot",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/dashboard/home",
+      "headers": [],
+      "parameters": [
+        { "name": "activitiesLimit", "value": "20", "disabled": false }
+      ],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_dash_history",
+      "_type": "request",
+      "parentId": "fld_dashboard",
+      "name": "Spending History (6 meses)",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/dashboard/spending-history",
+      "headers": [],
+      "parameters": [
+        { "name": "months", "value": "6", "disabled": false }
+      ],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_dash_reminders",
+      "_type": "request",
+      "parentId": "fld_dashboard",
+      "name": "Reminders (Próximos 7 dias)",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/dashboard/reminders",
+      "headers": [],
+      "parameters": [
+        { "name": "days", "value": "7", "disabled": false }
+      ],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_sub_list",
+      "_type": "request",
+      "parentId": "fld_subscriptions",
+      "name": "List Subscriptions",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/subscriptions",
+      "headers": [],
+      "parameters": [
+        { "name": "isActive", "value": "true", "disabled": true },
+        { "name": "category", "value": "entertainment", "disabled": true }
+      ],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_sub_create",
+      "_type": "request",
+      "parentId": "fld_subscriptions",
+      "name": "Create Subscription",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/subscriptions",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"ChatGPT Plus\",\n  \"planName\": \"Plus\",\n  \"price\": 99.90,\n  \"dueDate\": \"2026-12-20T00:00:00.000Z\",\n  \"category\": \"productivity\",\n  \"brand\": {\n    \"type\": \"generic\",\n    \"symbol\": \"sparkles\",\n    \"tintHex\": 1094575\n  },\n  \"billingCycle\": \"monthly\",\n  \"isActive\": true\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_sub_get",
+      "_type": "request",
+      "parentId": "fld_subscriptions",
+      "name": "Get Subscription by ID",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/subscriptions/{% response 'body', 'req_sub_create', '$.id', 'no-history', 60 %}",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_sub_update",
+      "_type": "request",
+      "parentId": "fld_subscriptions",
+      "name": "Update Subscription",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/subscriptions/{% response 'body', 'req_sub_create', '$.id', 'no-history', 60 %}",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"planName\": \"Pro\",\n  \"price\": 109.90,\n  \"isActive\": true\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_sub_renew",
+      "_type": "request",
+      "parentId": "fld_subscriptions",
+      "name": "Renew Subscription",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/subscriptions/{% response 'body', 'req_sub_create', '$.id', 'no-history', 60 %}/renew",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_sub_delete",
+      "_type": "request",
+      "parentId": "fld_subscriptions",
+      "name": "Delete Subscription",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/subscriptions/{% response 'body', 'req_sub_create', '$.id', 'no-history', 60 %}",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_act_list",
+      "_type": "request",
+      "parentId": "fld_activities",
+      "name": "List Activities",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/activities",
+      "headers": [],
+      "parameters": [
+        { "name": "months", "value": "6", "disabled": false },
+        { "name": "limit", "value": "50", "disabled": false },
+        { "name": "subscriptionId", "value": "{{ _.subscriptionId }}", "disabled": true }
+      ],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_act_create",
+      "_type": "request",
+      "parentId": "fld_activities",
+      "name": "Create Activity",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/activities",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Spotify\",\n  \"subtitle\": \"Plano Individual • Renovado\",\n  \"amount\": 21.90,\n  \"date\": \"2026-12-04T12:00:00.000Z\",\n  \"brand\": { \"type\": \"spotify\" },\n  \"billingCycle\": \"monthly\"\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    },
+    {
+      "_id": "req_act_delete",
+      "_type": "request",
+      "parentId": "fld_activities",
+      "name": "Delete Activity",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/activities/{% response 'body', 'req_act_create', '$.id', 'no-history', 60 %}",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_auth_login', '$.token', 'no-history', 60 %}"
+      }
+    }
+  ]
+}
