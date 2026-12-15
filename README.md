@@ -143,6 +143,11 @@ Authorization: Bearer <token>
 | `POST` | `/api/activities` | Sim | Registra atividade/pagamento manualmente |
 | `DELETE` | `/api/activities/:id` | Sim | Remove atividade |
 
+### Marcas
+| Método | Rota | Auth | Descrição |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/brands` | Sim | Lista o catálogo de marcas (`type`, `symbol`, `tintHex`) ordenado por `type` |
+
 ---
 
 ## Formato dos Modelos JSON
