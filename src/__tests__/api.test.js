@@ -10,6 +10,8 @@ const { createApp } = require("../server");
 const { User } = require("../models/User");
 const { Subscription } = require("../models/Subscription");
 const { Activity } = require("../models/Activity");
+const { Brand } = require("../models/Brand");
+const { BRAND_CATALOG } = require("../seed/seedDemoData");
 const { normalizeBrand, serializeBrand } = require("../domain/brand");
 const {
   roundCurrency,
@@ -93,7 +95,7 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
   let server;
   let baseUrl;
 
-  const store = { users: [], subscriptions: [], activities: [] };
+  const store = { users: [], subscriptions: [], activities: [], brands: [] };
   const originals = {};
 
   function matchesFilter(item, filter) {
@@ -180,6 +182,9 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
         });
         return query;
       },
+      lean() {
+        return query;
+      },
       limit(n) {
         result = result.slice(0, n);
         return query;
@@ -202,6 +207,9 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
     originals.actCreate = Activity.create;
     originals.actFindOneAndDelete = Activity.findOneAndDelete;
     originals.actAggregate = Activity.aggregate;
+    originals.brandFind = Brand.find;
+
+    Brand.find = () => makeQuery(store.brands);
 
     User.findOne = (filter) => {
       const found = store.users.find((u) => matchesFilter(u, filter)) || null;
@@ -293,6 +301,7 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
     Activity.create = originals.actCreate;
     Activity.findOneAndDelete = originals.actFindOneAndDelete;
     Activity.aggregate = originals.actAggregate;
+    Brand.find = originals.brandFind;
 
     await new Promise((resolve) => server.close(resolve));
   });
@@ -301,6 +310,8 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
     store.users.length = 0;
     store.subscriptions.length = 0;
     store.activities.length = 0;
+    store.brands.length = 0;
+    store.brands.push(...BRAND_CATALOG.map((brand) => ({ ...brand })));
 
     const hash = await bcrypt.hash("demo123", 4);
     store.users.push(
@@ -447,5 +458,28 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
     });
     assert.equal(dup.status, 409);
     assert.equal(dup.body.error.code, "EMAIL_ALREADY_EXISTS");
+  });
+
+  it("lista marcas do catálogo para usuário autenticado", async () => {
+    const loginRes = await request("/api/auth/login", {
+      method: "POST",
+      body: { email: "demo@assinahub.com", password: "demo123" },
+    });
+
+    const unauth = await request("/api/brands");
+    assert.equal(unauth.status, 401);
+
+    const res = await request("/api/brands", { token: loginRes.body.token });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, BRAND_CATALOG.length);
+    assert.deepEqual(Object.keys(res.body[0]).sort(), ["symbol", "tintHex", "type"]);
+    assert.deepEqual(
+      res.body.find((brand) => brand.type === "HBO Max"),
+      { type: "HBO Max", symbol: "max-logo", tintHex: "blue" }
+    );
+    assert.deepEqual(
+      res.body.find((brand) => brand.type === "Figma"),
+      { type: "Figma", symbol: "figma-logo", tintHex: "white" }
+    );
   });
 });

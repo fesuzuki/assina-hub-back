@@ -10,6 +10,17 @@ database.subscriptions.createIndex({ userId: 1, dueDate: 1 });
 database.subscriptions.createIndex({ userId: 1, isActive: 1 });
 database.activities.createIndex({ id: 1 }, { unique: true });
 database.activities.createIndex({ userId: 1, date: -1 });
+database.brands.createIndex({ type: 1 }, { unique: true });
+
+database.brands.insertMany([
+  { type: "Netflix", symbol: "netflix-logo", tintHex: "red", createdAt: new Date(), updatedAt: new Date() },
+  { type: "HBO Max", symbol: "max-logo", tintHex: "blue", createdAt: new Date(), updatedAt: new Date() },
+  { type: "Spotify", symbol: "spotify-logo", tintHex: "green", createdAt: new Date(), updatedAt: new Date() },
+  { type: "Youtube premium", symbol: "youtube-logo", tintHex: "red", createdAt: new Date(), updatedAt: new Date() },
+  { type: "Adguard", symbol: "adguard-logo", tintHex: "green", createdAt: new Date(), updatedAt: new Date() },
+  { type: "Adobe", symbol: "adobe-logo", tintHex: "red", createdAt: new Date(), updatedAt: new Date() },
+  { type: "Disney+", symbol: "disney-logo", tintHex: "blue", createdAt: new Date(), updatedAt: new Date() },
+]);
 
 const DEMO_USER_ID = "demo-user";
 const DEMO_EMAIL = "demo@assinahub.com";

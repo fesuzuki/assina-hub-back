@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const { User } = require("../models/User");
 const { Subscription } = require("../models/Subscription");
 const { Activity } = require("../models/Activity");
+const { Brand } = require("../models/Brand");
 const { BCRYPT_ROUNDS } = require("../services/auth.service");
 const { formatRenewalSubtitle } = require("../domain/billing");
 const { validateEnv } = require("../config/env");
@@ -12,6 +13,34 @@ const DEMO_EMAIL = "demo@assinahub.com";
 const DEMO_PASSWORD = "demo123";
 const DEMO_NAME = "Conta demo";
 const DEMO_MONTHLY_SAVINGS = 60.0;
+
+const BRAND_CATALOG = [
+  { type: "Netflix", symbol: "netflix-logo", tintHex: "red" },
+  { type: "HBO Max", symbol: "max-logo", tintHex: "blue" },
+  { type: "Spotify", symbol: "spotify-logo", tintHex: "green" },
+  { type: "Youtube premium", symbol: "youtube-logo", tintHex: "red" },
+  { type: "Figma", symbol: "figma-logo", tintHex: "white" },
+  { type: "Adguard", symbol: "adguard-logo", tintHex: "green" },
+  { type: "Adobe", symbol: "adobe-logo", tintHex: "red" },
+  { type: "Disney+", symbol: "disney-logo", tintHex: "blue" },
+];
+
+async function ensureBrands() {
+  // Remove documentos e índices (ex.: name_1) do formato antigo name/iconName/color.
+  await Brand.deleteMany({ type: { $exists: false } });
+  await Brand.syncIndexes();
+
+  const result = await Brand.bulkWrite(
+    BRAND_CATALOG.map((brand) => ({
+      updateOne: {
+        filter: { type: brand.type },
+        update: { $set: brand },
+        upsert: true,
+      },
+    }))
+  );
+  return { inserted: result.upsertedCount, updated: result.modifiedCount };
+}
 
 function addDays(baseDate, days) {
   const result = new Date(baseDate);
@@ -100,6 +129,7 @@ function buildSampleActivities(userId, createdSubscriptions, referenceDate = new
 }
 
 async function ensureDemoData({ reset = false } = {}) {
+  await ensureBrands();
   let user = await User.findOne({ email: DEMO_EMAIL });
 
   if (!user) {
@@ -165,4 +195,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ensureDemoData, DEMO_EMAIL, DEMO_PASSWORD };
+module.exports = { ensureDemoData, ensureBrands, BRAND_CATALOG, DEMO_EMAIL, DEMO_PASSWORD };
