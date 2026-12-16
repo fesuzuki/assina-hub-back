@@ -1,6 +1,6 @@
 const { AppError } = require("./errors");
 
-const SUBSCRIPTION_CATEGORIES = ["entertainment", "productivity", "other"];
+const SUBSCRIPTION_CATEGORIES = ["entertainment", "productivity", "utilities", "other"];
 const BILLING_CYCLES = ["monthly", "yearly"];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
