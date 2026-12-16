@@ -48,20 +48,20 @@ async function authenticateToken(token) {
     );
   }
 
-  // A consulta ao banco fica fora do catch de verificação do token.
-  const user = await User.findOne({ firebaseUid: decoded.uid });
+  // // A consulta ao banco fica fora do catch de verificação do token.
+  // const user = await User.findOne({ firebaseUid: decoded.uid });
 
-  if (!user) {
-    throw new AppError(
-      403,
-      "A conta ainda não está vinculada ao AssinaHub.",
-      "ACCOUNT_NOT_PROVISIONED"
-    );
+  // if (!user) {
+  //   throw new AppError(
+  //     403,
+  //     "A conta ainda não está vinculada ao AssinaHub.",
+  //     "ACCOUNT_NOT_PROVISIONED"
+  //   );
 
-    return findOrCreateFirebaseUser(decoded)
-  }
+  //   return findOrCreateFirebaseUser(decoded)
+  // }
 
-  return user;
+  return findOrCreateFirebaseUser(decoded);
 }
 
 async function register({ name, email, password, profilePhoto } = {}) {
