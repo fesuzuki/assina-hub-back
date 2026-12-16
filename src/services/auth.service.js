@@ -9,6 +9,8 @@ const {
   validateOptionalUrl,
 } = require("../domain/validators");
 
+const { firebaseAuth } = require("../config/firebase");
+
 const BCRYPT_ROUNDS = 10;
 
 function signAccessToken(user) {
@@ -18,16 +20,45 @@ function signAccessToken(user) {
 }
 
 async function authenticateToken(token) {
-  let payload;
+  let decoded;
+
   try {
-    payload = jwt.verify(token, env.jwtSecret);
-  } catch {
-    throw new AppError(401, "Token de autenticação inválido ou expirado.", "INVALID_TOKEN");
+    decoded = await firebaseAuth.verifyIdToken(token);
+  } catch (error) {
+    // Registre o código, nunca o token nem o cabeçalho Authorization.
+    console.warn("[auth] Firebase verifyIdToken:", error?.code ?? "unknown");
+
+    if (error?.code === "auth/id-token-expired") {
+      throw new AppError(401, "Sessão expirada. Entre novamente.", "TOKEN_EXPIRED");
+    }
+
+    if (
+      error?.code === "auth/argument-error" ||
+      error?.code === "auth/invalid-argument" ||
+      error?.code === "auth/invalid-id-token" ||
+      error?.code === "auth/id-token-revoked"
+    ) {
+      throw new AppError(401, "Token de autenticação inválido.", "INVALID_TOKEN");
+    }
+
+    throw new AppError(
+      503,
+      "Não foi possível validar a sessão agora.",
+      "AUTH_VERIFICATION_UNAVAILABLE"
+    );
   }
 
-  const user = await User.findOne({ id: payload.sub });
+  // A consulta ao banco fica fora do catch de verificação do token.
+  const user = await User.findOne({ firebaseUid: decoded.uid });
+
   if (!user) {
-    throw new AppError(401, "Usuário não encontrado para este token.", "UNAUTHORIZED");
+    throw new AppError(
+      403,
+      "A conta ainda não está vinculada ao AssinaHub.",
+      "ACCOUNT_NOT_PROVISIONED"
+    );
+
+    return findOrCreateFirebaseUser(decoded)
   }
 
   return user;
@@ -77,6 +108,47 @@ async function login({ email, password } = {}) {
   }
 
   return { token: signAccessToken(user), user: user.toDTO() };
+}
+
+async function findOrCreateFirebaseUser(decoded) {
+  const firebaseUid = decoded.uid;
+
+  const linkedUser = await User.findOne({ firebaseUid });
+  if (linkedUser) return linkedUser;
+
+  const email = decoded.email?.trim().toLowerCase();
+  if (!email) {
+    throw new AppError(
+      403,
+      "A conta Firebase precisa ter um e-mail.",
+      "FIREBASE_EMAIL_REQUIRED"
+    );
+  }
+
+  try {
+    return await User.create({
+      firebaseUid,
+      email,
+      name: typeof decoded.name === "string" ? decoded.name : null,
+      profilePhoto: typeof decoded.picture === "string" ? decoded.picture : null,
+      monthlySavings: 0,
+    });
+  } catch (error) {
+    if (error?.code !== 11000) throw error;
+
+    const createdUser = await User.findOne({ firebaseUid });
+    if (createdUser) return createdUser;
+
+    if (await User.exists({ email })) {
+      throw new AppError(
+        409,
+        "Já existe uma conta com este e-mail. É necessário vinculá-la antes de continuar.",
+        "ACCOUNT_LINK_REQUIRED"
+      );
+    }
+
+    throw error;
+  }
 }
 
 module.exports = {
