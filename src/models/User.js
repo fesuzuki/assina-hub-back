@@ -5,6 +5,11 @@ const { SCHEMA_OPTIONS, uuidIdField } = require("./schemaHelpers");
 const userSchema = new mongoose.Schema(
   {
     id: uuidIdField(),
+    firebaseUid: {
+      type: String,
+      default: null,
+      minlength: 1,
+    },
     name: {
       type: String,
       trim: true,
@@ -20,7 +25,9 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: true,
+      required: function () {
+        return !this.firebaseUid;
+      },
       select: false,
     },
     profilePhoto: {
@@ -45,6 +52,17 @@ userSchema.methods.toDTO = function toDTO() {
     monthlySavings: roundCurrency(this.monthlySavings),
   };
 };
+
+userSchema.index(
+  { firebaseUid: 1 },
+  {
+    name: "unique_firebase_uid",
+    unique: true,
+    partialFilterExpression: {
+      firebaseUid: { $type: "string" },
+    },
+  }
+);
 
 const User = mongoose.model("User", userSchema);
 
