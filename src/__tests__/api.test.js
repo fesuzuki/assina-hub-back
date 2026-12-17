@@ -1,12 +1,15 @@
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "test-jwt-secret-key";
+process.env.FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "test-firebase-project";
 
 const { describe, it, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 const { createApp } = require("../server");
+const { firebaseAuth } = require("../config/firebase");
 const { User } = require("../models/User");
 const { Subscription } = require("../models/Subscription");
 const { Activity } = require("../models/Activity");
@@ -199,6 +202,8 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
   before(async () => {
     originals.userFindOne = User.findOne;
     originals.userCreate = User.create;
+    originals.userExists = User.exists;
+    originals.verifyIdToken = firebaseAuth.verifyIdToken;
     originals.subFind = Subscription.find;
     originals.subFindOne = Subscription.findOne;
     originals.subCreate = Subscription.create;
@@ -222,6 +227,7 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
     User.create = async (payload) => {
       const doc = wrapUser({
         id: payload.id || crypto.randomUUID(),
+        firebaseUid: payload.firebaseUid ?? null,
         name: payload.name ?? null,
         email: payload.email,
         passwordHash: payload.passwordHash,
@@ -230,6 +236,23 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
       });
       store.users.push(doc);
       return doc;
+    };
+
+    User.exists = async (filter) =>
+      Boolean(store.users.find((u) => matchesFilter(u, filter)));
+
+    firebaseAuth.verifyIdToken = async (token) => {
+      try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        return {
+          uid: `firebase-${payload.sub}`,
+          email: payload.email,
+        };
+      } catch {
+        const err = new Error("Invalid token");
+        err.code = "auth/invalid-id-token";
+        throw err;
+      }
     };
 
     Subscription.find = (filter) =>
@@ -293,6 +316,8 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
   after(async () => {
     User.findOne = originals.userFindOne;
     User.create = originals.userCreate;
+    User.exists = originals.userExists;
+    firebaseAuth.verifyIdToken = originals.verifyIdToken;
     Subscription.find = originals.subFind;
     Subscription.findOne = originals.subFindOne;
     Subscription.create = originals.subCreate;
@@ -317,6 +342,7 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
     store.users.push(
       wrapUser({
         id: "demo-user",
+        firebaseUid: "firebase-demo-user",
         name: "Conta demo",
         email: "demo@assinahub.com",
         passwordHash: hash,
@@ -408,17 +434,17 @@ describe("API HTTP AssinaHub (integração com armazenamento em memória)", () =
     const homeRes = await request("/api/dashboard/home", { token });
     assert.equal(homeRes.status, 200);
     assert.equal(homeRes.body.subscriptions.length, 1);
-    assert.equal(homeRes.body.recentActivities.length, 1);
+    assert.equal(homeRes.body.recentActivities.length, 3);
     assert.equal(homeRes.body.monthlySavings, 75.5);
 
     const historyRes = await request("/api/dashboard/spending-history?months=6", { token });
     assert.equal(historyRes.status, 200);
     assert.equal(historyRes.body.length, 6);
-    assert.equal(historyRes.body[5].amount, 59.9);
+    assert.equal(historyRes.body[5].amount, 179.7);
 
     const actListRes = await request("/api/activities?months=6&limit=10", { token });
     assert.equal(actListRes.status, 200);
-    assert.equal(actListRes.body.length, 1);
+    assert.equal(actListRes.body.length, 3);
 
     const delActRes = await request(`/api/activities/${actListRes.body[0].id}`, {
       method: "DELETE",

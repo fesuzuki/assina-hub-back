@@ -1,8 +1,11 @@
 const { Subscription } = require("../models/Subscription");
 const { Activity } = require("../models/Activity");
 const { AppError } = require("../domain/errors");
-const { normalizeBrand } = require("../domain/brand");
-const { calculateNextDueDate, formatRenewalSubtitle } = require("../domain/billing");
+const { normalizeBrand, serializeBrand } = require("../domain/brand");
+const {
+  calculateNextDueDate,
+  formatSubscriptionActivitySubtitle,
+} = require("../domain/billing");
 const {
   validateNonEmptyString,
   validateAmount,
@@ -45,6 +48,33 @@ async function getSubscription(id, userId) {
   return subscription.toDTO();
 }
 
+function hasFieldChanged(field, currentValue, nextValue) {
+  if (field === "dueDate") {
+    const currentTime =
+      currentValue instanceof Date ? currentValue.getTime() : new Date(currentValue).getTime();
+    return currentTime !== nextValue.getTime();
+  }
+  if (field === "brand") {
+    return (
+      JSON.stringify(serializeBrand(currentValue)) !== JSON.stringify(serializeBrand(nextValue))
+    );
+  }
+  return currentValue !== nextValue;
+}
+
+async function recordSubscriptionActivity(userId, subscription, action) {
+  return Activity.create({
+    userId,
+    subscriptionId: subscription.id,
+    title: subscription.name,
+    subtitle: formatSubscriptionActivitySubtitle(subscription.planName, action),
+    amount: subscription.price,
+    date: new Date(),
+    brand: subscription.brand,
+    billingCycle: subscription.billingCycle,
+  });
+}
+
 async function createSubscription(userId, payload = {}) {
   const subscription = await Subscription.create({
     userId,
@@ -58,19 +88,29 @@ async function createSubscription(userId, payload = {}) {
     isActive: payload.isActive === undefined ? true : Boolean(payload.isActive),
   });
 
+  await recordSubscriptionActivity(userId, subscription, "Criado");
   return subscription.toDTO();
 }
 
 async function updateSubscription(id, userId, payload = {}) {
   const subscription = await findOwnedSubscription(id, userId);
+  let changed = false;
 
   for (const [field, parse] of Object.entries(UPDATABLE_FIELDS)) {
     if (payload[field] !== undefined) {
-      subscription[field] = parse(payload[field]);
+      const nextValue = parse(payload[field]);
+      if (hasFieldChanged(field, subscription[field], nextValue)) {
+        subscription[field] = nextValue;
+        changed = true;
+      }
     }
   }
 
-  await subscription.save();
+  if (changed) {
+    await subscription.save();
+    await recordSubscriptionActivity(userId, subscription, "Atualizado");
+  }
+
   return subscription.toDTO();
 }
 
@@ -81,16 +121,7 @@ async function renewSubscription(id, userId) {
   subscription.isActive = true;
   await subscription.save();
 
-  const activity = await Activity.create({
-    userId,
-    subscriptionId: subscription.id,
-    title: subscription.name,
-    subtitle: formatRenewalSubtitle(subscription.planName),
-    amount: subscription.price,
-    date: new Date(),
-    brand: subscription.brand,
-    billingCycle: subscription.billingCycle,
-  });
+  const activity = await recordSubscriptionActivity(userId, subscription, "Renovado");
 
   return {
     subscription: subscription.toDTO(),
@@ -103,6 +134,7 @@ async function deleteSubscription(id, userId) {
   if (!deleted) {
     throw new AppError(404, "Assinatura não encontrada.", "SUBSCRIPTION_NOT_FOUND");
   }
+  await recordSubscriptionActivity(userId, deleted, "Removido");
   return { deleted: true, id: deleted.id };
 }
 

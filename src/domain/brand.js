@@ -1,6 +1,6 @@
 const { AppError } = require("./errors");
 
-const KNOWN_BRANDS = ["spotify", "netflix", "icloud", "figma", "youtube"];
+const KNOWN_BRANDS = ["spotify", "netflix", "disney", "figma", "youtube","adguard", "adobe"];
 const ALL_BRAND_TYPES = [...KNOWN_BRANDS, "generic"];
 const DEFAULT_SYMBOL = "creditcard.fill";
 const DEFAULT_TINT_HEX = 0x6366f1;

@@ -73,8 +73,12 @@ function formatReminderDetail(price, days) {
   return `${formatBrl(price)} • ${suffix}`;
 }
 
+function formatSubscriptionActivitySubtitle(planName, action) {
+  return `Plano ${planName} • ${action}`;
+}
+
 function formatRenewalSubtitle(planName) {
-  return `Plano ${planName} • Renovado`;
+  return formatSubscriptionActivitySubtitle(planName, "Renovado");
 }
 
 module.exports = {
@@ -83,5 +87,6 @@ module.exports = {
   buildMonthBuckets,
   formatBrl,
   formatReminderDetail,
+  formatSubscriptionActivitySubtitle,
   formatRenewalSubtitle,
 };
